@@ -1,15 +1,18 @@
 use crate::ast::{AstData, AstNodeId};
 use crate::stringtable::StringTable;
 use crate::source::Source;
+use crate::tokenizer::Lexer;
 
 lalrpop_util::lalrpop_mod!(grammar);
 
 pub fn parse(ast_data: &mut AstData, stringtable: StringTable, source: Source) {
     let parser = grammar::PackageParser::new();
-    let text = String::from_utf8_lossy(&*source.text()).to_string();
+
+    let text = source.text();
+    let mut lexer = Lexer::new(&text);
 
     parser
-        .parse(ast_data, &stringtable, &source, &text)
+        .parse(ast_data, &stringtable, &source, &mut lexer)
         .unwrap();
 
     let package = ast_data.package();

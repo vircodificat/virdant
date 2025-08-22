@@ -1,12 +1,90 @@
-use bstr::ByteSlice;
+use bstr::BStr;
 
 use crate::ast::{AstData, AstNodeId, AstNodePayload};
 use crate::ast::payload;
 use crate::stringtable::{StringTable, InternedString};
 use crate::source::Source;
 use crate::common::{DriverType, ComponentKind, BinOp, ChannelDir, SocketRole};
+use crate::tokenizer::{Token, LexicalError};
 
 grammar<'a>(ast: &'a mut AstData, stringtable: &StringTable, source: &Source);
+
+extern {
+    type Location = usize;
+    type Error = LexicalError;
+
+    enum Token {
+
+        IDENT => Token::Ident,
+        NAT => Token::Nat,
+        NAT_BIN => Token::NatBin,
+        NAT_HEX => Token::NatHex,
+        WORD_DEC => Token::Word,
+        WORD_BIN => Token::WordBin,
+        WORD_HEX => Token::WordHex,
+
+        // Punctuation
+        ";" => Token::Semi,
+        "." => Token::Dot,
+        "::" => Token::ColonColon,
+        "=" => Token::Eq,
+        "==" => Token::EqEq,
+        ":=" => Token::EqColon,
+        ":=:" => Token::EqColonEq,
+        "<=" => Token::RevFatArrow,
+        "=>" => Token::FatArrow,
+        "->" => Token::Arrow,
+        ":" => Token::Colon,
+        "," => Token::Comma,
+        "$" => Token::Dollar,
+        "+" => Token::Add,
+        "-" => Token::Sub,
+        "#" => Token::Hash,
+        "@" => Token::At,
+        ".." => Token::DotDot,
+
+        // Groupings
+        "(" => Token::ParenLeft,
+        ")" => Token::ParenRight,
+        "{" => Token::CurlyLeft,
+        "}" => Token::CurlyRight,
+        "[" => Token::BracketLeft,
+        "]" => Token::BracketRight,
+
+        // Keywords
+        "pub" => Token::KwPub,
+        "import" => Token::KwImport,
+        "mod" => Token::KwMod,
+        "ext" => Token::KwExt,
+        "builtin" => Token::KwBuiltin,
+        "type" => Token::KwType,
+        "union" => Token::KwUnion,
+        "struct" => Token::KwStruct,
+        "enum" => Token::KwEnum,
+        "fn" => Token::KwFn,
+        "width" => Token::KwWidth,
+        "incoming" => Token::KwIncoming,
+        "outgoing" => Token::KwOutgoing,
+        "reg" => Token::KwReg,
+        "wire" => Token::KwWire,
+        "submod" => Token::KwSubmod,
+        "on" => Token::KwOn,
+        "of" => Token::KwOf,
+        "socket" => Token::KwSocket,
+        "master" => Token::KwMaster,
+        "slave" => Token::KwSlave,
+        "mosi" => Token::KwMosi,
+        "miso" => Token::KwMiso,
+        "word" => Token::KwWord,
+        "sext" => Token::KwSext,
+        "zext" => Token::KwZext,
+        "if" => Token::KwIf,
+        "else" => Token::KwElse,
+        "match" => Token::KwMatch,
+        "true" => Token::KwTrue,
+        "false" => Token::KwFalse,
+    }
+}
 
 pub Package: AstNodeId = {
     <ll:@L> <stmts:PackageStmt*> <rr:@R> => {
@@ -545,6 +623,22 @@ ExprAtom: AstNodeId = {
 
         ast.add_node(payload, region, num_children)
     },
+    <ll:@L> "true" <rr:@R> => {
+        let literal = true;
+        let payload = AstNodePayload::ExprBitLit(payload::ExprBitLit { literal });
+        let region = ast.region(source, ll, rr);
+        let num_children = 0;
+
+        ast.add_node(payload, region, num_children)
+    },
+    <ll:@L> "false" <rr:@R> => {
+        let literal = false;
+        let payload = AstNodePayload::ExprBitLit(payload::ExprBitLit { literal });
+        let region = ast.region(source, ll, rr);
+        let num_children = 0;
+
+        ast.add_node(payload, region, num_children)
+    },
     <ll:@L> "(" <e:Expr> ")" <rr:@R> => {
         let payload = AstNodePayload::ExprParen;
         let region = ast.region(source, ll, rr);
@@ -594,84 +688,68 @@ Path: AstNodeId = {
 }
 
 Index: u16 = {
-    <index:NAT> => str::parse(index).unwrap(),
+    <ll:@L> <index:NAT> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        let s: &str = unsafe { std::str::from_utf8_unchecked(text) };
+        str::parse(s).unwrap()
+    },
 }
 
 Width: u16 = {
-    <index:NAT> => str::parse(index).unwrap(),
+    <ll:@L> <index:NAT> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        let s: &str = unsafe { std::str::from_utf8_unchecked(text) };
+        str::parse(s).unwrap()
+    },
 }
 
 WordLit: InternedString = {
-    <nat:NAT> => stringtable.intern(nat.as_bytes().as_bstr()),
-    <nat:WORD_DEC> => stringtable.intern(nat.as_bytes().as_bstr()),
-    <nat:WORD_HEX> => stringtable.intern(nat.as_bytes().as_bstr()),
-    <nat:WORD_BIN> => stringtable.intern(nat.as_bytes().as_bstr()),
+    <ll:@L> <nat:NAT> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        stringtable.intern(BStr::new(text))
+    },
+    <ll:@L> <nat:NAT_BIN> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        stringtable.intern(BStr::new(text))
+    },
+    <ll:@L> <nat:NAT_HEX> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        stringtable.intern(BStr::new(text))
+    },
+    <ll:@L> <nat:WORD_DEC> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        stringtable.intern(BStr::new(text))
+    },
+    <ll:@L> <nat:WORD_HEX> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        stringtable.intern(BStr::new(text))
+    },
+    <ll:@L> <nat:WORD_BIN> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        stringtable.intern(BStr::new(text))
+    },
 }
 
 Ident: InternedString = {
-    <ident:IDENT> => stringtable.intern(ident.as_bytes().as_bstr()),
+    <ll:@L> <ident:IDENT> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        stringtable.intern(BStr::new(text))
+    },
 }
 
 Nat: InternedString = {
-    <nat:NAT> => stringtable.intern(nat.as_bytes().as_bstr()),
-}
-
-match {
-    "import",
-    "ext",
-    "mod",
-    "struct",
-    "union",
-    "enum",
-    "builtin",
-    "type",
-    "socket",
-    "fn",
-
-    "width",
-    "mosi",
-    "miso",
-    "master",
-    "slave",
-
-    "incoming",
-    "outgoing",
-    "wire",
-    "reg",
-    "on",
-    "of",
-
-    "if",
-    "else",
-    "match",
-
-    "word",
-    "sext",
-    "zext",
-
-    "==",
-    "+",
-
-    ":=", "<=", ":=:",
-    "=", "=>", "->",
-    "@", "$", "#",
-
-    "::", "..",
-    ":", ";", ",", ".",
-
-    "{", "}",
-    "(", ")",
-    "[", "]",
-
-    r"[0-9]+" => NAT,
-    r"[a-zA-Z_][a-zA-Z_0-9]*" => IDENT,
-} else {
-    r"[0-9][0-9_]*(w[1-9][0-9]*)?" => WORD_DEC,
-    r"0x[0-9a-fA-F][0-9a-fA-F_]*(w[1-9][0-9]*)?" => WORD_HEX,
-    r"0b[01][01_]*(w[1-9][0-9]*)?" => WORD_BIN,
-} else {
-    r"\s+" => { },
-    r"//[^\n]*\n" => { },
-} else {
-    r"[^\w]" => INVALID,
+    <ll:@L> <nat:NAT> <rr:@R> => {
+        let region = ast.region(source, ll, rr);
+        let text = &source[region.span()];
+        stringtable.intern(BStr::new(text))
+    },
 }

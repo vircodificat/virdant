@@ -64,6 +64,7 @@ pub enum AstNodePayload {
     ExprIf,
     ExprMatch,
     ExprWordLit(payload::ExprWordLit),
+    ExprBitLit(payload::ExprBitLit),
     ExprBinOp(payload::ExprBinOp),
     ExprUnOp(payload::ExprUnOp),
     ExprMethod(payload::ExprMethod),

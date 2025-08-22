@@ -108,6 +108,11 @@ pub struct ExprWordLit {
 }
 
 #[derive(Clone, Debug)]
+pub struct ExprBitLit {
+    pub literal: bool,
+}
+
+#[derive(Clone, Debug)]
 pub struct ExprBinOp {
     pub op: BinOp,
 }
