@@ -1,5 +1,7 @@
 .PHONY: build test clean install
 
+PREFIX=${HOME}/.local/virdant
+
 build:
 	cargo build --release
 
@@ -9,9 +11,11 @@ test:
 clean:
 	cargo clean
 
-install:
-	cargo build --release
+install: build
+	mkdir -p ${PREFIX}/bin
+	exes=$(shell find target/release/ -maxdepth 1 -type f -perm -u+x)
+	for exe in $$(find target/release/ -maxdepth 1 -type f -perm -u+x); do \
+		echo $$exe; \
+		cp $$exe $(PREFIX)/bin/; \
+	done
 
-	mkdir -p ${HOME}/.local/virdant/bin
-	cp ./target/release/vir ${HOME}/.local/virdant/bin/
-	cp ./target/release/vir-* ${HOME}/.local/virdant/bin/
