@@ -170,5 +170,7 @@ fn test_db() {
         db.get_ast(package.clone());
     }
     let ast = db.get_ast(package.clone());
-    ast.root().as_ast_node().dump();
+    ast.root().as_ast_node();
+
+    assert!(true); // No actual test I guess?
 }

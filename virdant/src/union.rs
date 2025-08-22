@@ -102,6 +102,8 @@ impl<T> std::ops::Index<UnionIndex> for Union<T> {
 
 #[test]
 fn union_test() {
+    use std::collections::BTreeSet;
+
     let mut union = Union::new();
     let a = union.insert('a');
     let b = union.insert('b');
@@ -122,12 +124,23 @@ fn union_test() {
     union.join(j, g);
 
     union.normalize();
-    dbg!(&union);
+
+    let expected: BTreeSet<BTreeSet<char>> = vec![
+        vec!['c', 'd'].into_iter().collect(),
+        vec!['g', 'h', 'i', 'j'].into_iter().collect(),
+        vec!['e', 'f'].into_iter().collect(),
+        vec!['a', 'b'].into_iter().collect(),
+    ].into_iter().collect();
+
+    let mut actual: BTreeSet<BTreeSet<char>> = BTreeSet::new();
 
     for group in union.into_iter() {
-        eprintln!("GROUP:");
+        let mut group_set: BTreeSet<char> = BTreeSet::new();
         for item in group {
-            eprintln!("    {item:?}");
+            group_set.insert(item);
         }
+        actual.insert(group_set);
     }
+
+    assert_eq!(actual, expected);
 }

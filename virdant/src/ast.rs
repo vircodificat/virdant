@@ -264,7 +264,7 @@ impl AstNode {
     }
 
     #[allow(dead_code)]
-    pub(crate) fn dump_level(&self, level: usize) {
+    fn dump_level(&self, level: usize) {
         use bstr::io::BufReadExt;
 
         let padding = " ".repeat(4 * level);
