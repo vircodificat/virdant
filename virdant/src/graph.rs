@@ -1,17 +1,26 @@
+//! A utility which calculates topological sorts.
+
 use hashbrown::HashMap;
 use std::hash::Hash;
 
+/// [`VertIndex`] is a handle to a vertex in a [`Graph`].
 #[derive(Clone, Copy, Hash, Eq, PartialEq, Ord, PartialOrd, Debug)]
 pub struct VertIndex(usize);
 
+/// [`Graph`] is an adjacency representation of a graph used to calculate a topological sort.
+///
+/// See [`Graph::toposort`].
 pub struct Graph<V> {
     verts: Vec<V>,
     adj: Vec<Vec<VertIndex>>,
 }
 
+/// [`CycleError`] indicates the graph was found to have a cycle when doing a topological sort.
+/// This contains a list of indices which trace a cycle.
 #[derive(Clone, Hash, Eq, PartialEq, Ord, PartialOrd, Debug)]
 pub struct CycleError(pub Vec<VertIndex>);
 
+/// Data needed to survive the depth-first search during a topological sort.
 struct TopoSortContext<'g, V> {
     graph: &'g Graph<V>,
     state: HashMap<VertIndex, SortState>,

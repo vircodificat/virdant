@@ -1,9 +1,12 @@
+//! Utilities for working with fully-qualified names.
 use bstr::{BStr, BString, ByteSlice};
 use internment::ArcIntern;
 
+/// A fully-qualified package name.
 #[derive(Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Debug)]
 pub struct PackageFqn(ArcIntern<BString>);
 
+/// A fully-qualified item name.
 #[derive(Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Debug)]
 pub struct ItemFqn(PackageFqn, ArcIntern<BString>);
 

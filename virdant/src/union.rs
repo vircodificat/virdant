@@ -1,8 +1,10 @@
+/// Utility module for calculating the union-find algorithm.
 use hashbrown::HashMap;
 
 #[derive(Clone, Copy, Hash, Eq, PartialEq, Ord, PartialOrd, Debug)]
 pub struct UnionIndex(usize);
 
+/// [`Union`] calculates the union-find algorithm.
 #[derive(Debug)]
 pub struct Union<T> {
     items: Vec<T>,

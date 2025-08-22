@@ -12,9 +12,11 @@ use crate::fqn::PackageFqn;
 use crate::source::{Region, Source, SourceOffset, Span};
 use crate::stringtable::{InternedString, StringTable};
 
+/// [`Ast`] is an [`Arc`]-wrapper around an [`AstData`].
 #[derive(Clone)]
 pub struct Ast(Arc<AstData>);
 
+/// [`AstData`] is a manager for a parse of a single [`Source`].
 pub struct AstData {
     source: Source,
     stringtable: StringTable,
@@ -25,9 +27,11 @@ pub struct AstData {
     errors: Vec<AstNodeId>,
 }
 
+/// An [`AstNodeId`] is an identifier which uniquely identifies an [`AstNode`] in a file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AstNodeId(PackageFqn, u16);
 
+/// An [`AstNodePayload`] gives the type of AST node and an optional payload from the [`payload`] submodule.
 #[derive(Debug, Clone)]
 pub enum AstNodePayload {
     Error,
@@ -88,6 +92,9 @@ pub enum AstNodePayload {
     Path,
 }
 
+/// [`AstNode`] is an assemblage of the data contained in [`Ast`] for a particular AST node.
+///
+/// You retrieve one through [`Ast::ast_node`].
 #[derive(Clone)]
 pub struct AstNode {
     ast: Ast,
